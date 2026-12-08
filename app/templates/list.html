@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}{{ list.name }} — {{ super() }}{% endblock %}
+
+{% block content %}
+<input type="hidden" id="list-id" value="{{ list.id }}">
+
+<section class="card">
+  <h2>{{ list.name }}</h2>
+  <p class="meta">Created {{ list.created_at.strftime('%d %b %Y %H:%M') }}</p>
+
+  {% if list.items %}
+  <div id="items">
+    {% for item in list.items %}
+    <div class="list-item">
+      <input type="checkbox" data-id="{{ item.id }}" {% if item.acquired %}checked{% endif %}>
+      <div class="details">
+        <span class="name">{{ item.name }}</span>
+        <span class="meta">
+          {% if item.quantity %}{{ item.quantity | nice_num }}{% endif %}
+          {% if item.unit %}{{ item.unit }}{% endif %}
+          {% if item.notes %}({{ item.notes }}){% endif %}
+          {% if item.optional %}<span class="badge">optional</span>{% endif %}
+        </span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty">No items yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h3>Add custom item</h3>
+  <form id="add-item-form" class="ingredient-row">
+    <input type="text" id="item-name" placeholder="Name" required>
+    <input type="number" step="any" id="item-qty" placeholder="Qty">
+    <input type="text" id="item-unit" placeholder="Unit">
+    <button type="submit">Add</button>
+  </form>
+</section>
+
+<section class="actions">
+  <button id="export-btn">Export Markdown</button>
+  <button id="delete-list-btn" class="danger">Delete list</button>
+</section>
+{% endblock %}

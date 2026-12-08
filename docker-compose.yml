@@ -1,0 +1,23 @@
+services:
+  app:
+    build: .
+    container_name: recipe-shopping-list
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - recipe_data:/app/data
+      - ./recipes:/app/recipes:ro
+      - ./shop_items.json:/app/shop_items.json:ro
+    environment:
+      - DATA_DIR=/app/data
+      - DATABASE_URL=sqlite:////app/data/shopping_list.db
+    networks:
+      - recipes
+
+volumes:
+  recipe_data:
+
+networks:
+  recipes:
+    name: recipes

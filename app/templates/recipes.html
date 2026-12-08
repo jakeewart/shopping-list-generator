@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Recipes — {{ super() }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <h2>Recipes</h2>
+  {% if recipes %}
+  <ul>
+    {% for recipe in recipes %}
+    <li>
+      <strong>{{ recipe.name }}</strong>
+      {% if recipe.source %}<span class="meta">({{ recipe.source }})</span>{% endif %}
+      <span class="meta">— {{ recipe.ingredients | length }} ingredients</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">No recipes yet.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Add a recipe</h2>
+  <form id="recipe-form">
+    <div class="form-group">
+      <label for="name">Name</label>
+      <input type="text" id="name" name="name" required>
+    </div>
+    <div class="form-group">
+      <label for="source">Source</label>
+      <input type="text" id="source" name="source" placeholder="URL, book, person…">
+    </div>
+    <div class="form-group">
+      <label for="notes">Notes</label>
+      <textarea id="notes" name="notes" rows="3"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Ingredients</label>
+      <div id="ingredients">
+        <div class="ingredient-row">
+          <input type="text" name="ingredients[][name]" placeholder="Name" required>
+          <input type="number" step="any" name="ingredients[][quantity]" placeholder="Qty">
+          <input type="text" name="ingredients[][unit]" placeholder="Unit">
+          <input type="text" name="ingredients[][notes]" placeholder="Notes">
+          <button type="button" class="danger remove-ingredient">×</button>
+        </div>
+      </div>
+      <button type="button" id="add-ingredient" class="secondary">+ Add ingredient</button>
+    </div>
+    <div class="actions">
+      <button type="submit">Save recipe</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{
+  "recipes": [
+    {
+      "name": "Spaghetti Bolognese",
+      "source": "Family recipe",
+      "notes": "Comfort food classic.",
+      "ingredients": [
+        { "name": "spaghetti", "quantity": 400, "unit": "g" },
+        { "name": "minced beef", "quantity": 500, "unit": "g" },
+        { "name": "tinned tomatoes", "quantity": 2, "unit": "tin" },
+        { "name": "onion", "quantity": 1, "unit": null },
+        { "name": "garlic", "quantity": 2, "unit": "clove" },
+        { "name": "olive oil", "quantity": 2, "unit": "tbsp" },
+        { "name": "parmesan", "quantity": 50, "unit": "g", "optional": true }
+      ]
+    },
+    {
+      "name": "Garlic Bread",
+      "source": "Quick side",
+      "ingredients": [
+        { "name": "baguette", "quantity": 1, "unit": null },
+        { "name": "butter", "quantity": 50, "unit": "g" },
+        { "name": "garlic", "quantity": 3, "unit": "clove" },
+        { "name": "parsley", "quantity": 1, "unit": "tbsp", "optional": true }
+      ]
+    }
+  ]
+}

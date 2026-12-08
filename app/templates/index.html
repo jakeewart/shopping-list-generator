@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="home-layout">
+  <div class="home-left">
+    <section class="card">
+      <div class="section-header">
+        <h2>Meals</h2>
+        <button type="button" id="add-meal-btn" class="secondary small">+</button>
+      </div>
+      <form id="add-meal-form" class="inline-form" style="display: none;">
+        <div class="form-group">
+          <input type="text" id="new-meal-name" placeholder="Meal name" required>
+        </div>
+        <div class="form-group">
+          <textarea id="new-meal-ingredients" rows="3" placeholder="Ingredients, one per line: name, qty, unit"></textarea>
+        </div>
+        <div class="actions">
+          <button type="submit">Save meal</button>
+          <button type="button" id="cancel-add-meal" class="secondary">Cancel</button>
+        </div>
+      </form>
+      {% if recipes %}
+      <div class="recipe-grid">
+        {% for recipe in recipes %}
+        <div class="recipe-card" data-id="{{ recipe.id }}" data-name="{{ recipe.name }}">
+          <div class="recipe-card-view">
+            <h3 class="recipe-title">{{ recipe.name }}</h3>
+            {% if recipe.source %}
+            <p>{{ recipe.source }}</p>
+            {% endif %}
+            {% if recipe.notes %}
+            <p class="meta">{{ recipe.notes }}</p>
+            {% endif %}
+          </div>
+          <form class="recipe-edit-form" style="display: none;">
+            <input type="hidden" class="recipe-id" value="{{ recipe.id }}">
+            <div class="form-group">
+              <label>Name</label>
+              <input type="text" class="edit-name" value="{{ recipe.name }}" required>
+            </div>
+            <div class="form-group">
+              <label>Source</label>
+              <input type="text" class="edit-source" value="{{ recipe.source or '' }}">
+            </div>
+            <div class="form-group">
+              <label>Notes</label>
+              <textarea class="edit-notes" rows="2">{{ recipe.notes or '' }}</textarea>
+            </div>
+            <div class="form-group">
+              <label>Ingredients</label>
+              <div class="edit-ingredients">
+                {% for ing in recipe.ingredients %}
+                <div class="ingredient-row">
+                  <input type="text" class="ing-name" value="{{ ing.name }}" placeholder="Name" required>
+                  <input type="number" step="any" class="ing-qty" value="{{ ing.quantity or '' }}" placeholder="Qty">
+                  <input type="text" class="ing-unit" value="{{ ing.unit or '' }}" placeholder="Unit">
+                  <input type="text" class="ing-notes" value="{{ ing.notes or '' }}" placeholder="Notes">
+                  <button type="button" class="danger remove-ingredient">×</button>
+                </div>
+                {% endfor %}
+              </div>
+              <button type="button" class="secondary add-ingredient">+ Add ingredient</button>
+            </div>
+            <div class="actions">
+              <button type="submit" class="save-recipe">Save</button>
+              <button type="button" class="secondary cancel-edit">Cancel</button>
+              <button type="button" class="danger delete-recipe">Delete</button>
+            </div>
+          </form>
+          <div class="counter" data-id="{{ recipe.id }}" data-type="recipe">
+            <button type="button" class="secondary dec">−</button>
+            <span class="count">0</span>
+            <button type="button" class="secondary inc">+</button>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="empty">No meals yet. Click + to add one.</p>
+      {% endif %}
+    </section>
+
+    <section class="card" id="preview-card" style="display: none;">
+      <h2>Selection preview</h2>
+      <div id="selected-recipes"></div>
+      <div id="selected-items"></div>
+      <div id="unselected-recipes"></div>
+      <div id="unselected-items"></div>
+    </section>
+
+    <section class="card generate-card">
+      <button id="create-list-btn" class="button" aria-label="Create shopping list">
+        <svg class="svgIcon" viewBox="0 0 576 512" xmlns="http://www.w3.org/2000/svg">
+          <path d="M0 24C0 10.7 10.7 0 24 0H69.5c22 0 41.5 12.8 50.6 32h411c26.3 0 45.5 25 38.6 50.4l-41 152.3c-8.5 31.4-37 53.3-69.5 53.3H170.7l5.4 28.5c2.2 11.3 12.1 19.5 23.6 19.5H488c13.3 0 24 10.7 24 24s-10.7 24-24 24H199.7c-34.6 0-64.3-24.6-70.7-58.5L77.4 54.5c-.7-3.8-4-6.5-7.9-6.5H24C10.7 48 0 37.3 0 24zM128 464a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm336-48a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/>
+        </svg>
+      </button>
+    </section>
+  </div>
+
+  <div class="home-right">
+    <section class="card">
+      <div class="section-header">
+        <h2>Shopping List</h2>
+        <button type="button" id="add-item-option-btn" class="secondary small">+</button>
+      </div>
+      <form id="add-item-option-form" class="inline-form" style="display: none;">
+        <div class="form-group">
+          <input type="text" id="new-item-name" placeholder="Item name" required>
+        </div>
+        <div class="form-group">
+          <select id="new-item-category" required>
+            <option value="" disabled selected>Category</option>
+            {% for category in categories %}
+            <option value="{{ category.id }}">{{ category.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="actions">
+          <button type="submit">Save item</button>
+          <button type="button" id="cancel-add-item" class="secondary">Cancel</button>
+        </div>
+      </form>
+      {% if categories %}
+      <div class="categories">
+        {% for category in categories %}
+        <div class="category-section">
+          <h3 class="category-name">{{ category.name }}</h3>
+          <div class="item-grid">
+            {% for item in category['items'] %}
+            <div class="item-card" data-id="{{ item.id }}" data-name="{{ item.name }}" data-category="{{ category.name }}">
+              <span class="item-name">{{ item.name }}</span>
+              <div class="counter small" data-id="{{ item.id }}" data-type="item">
+                <button type="button" class="secondary dec">−</button>
+                <span class="count">0</span>
+                <button type="button" class="secondary inc">+</button>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="empty">No shopping items yet.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<section class="card">
+  <h2>Recent shopping lists</h2>
+  {% if lists %}
+  <ul>
+    {% for lst in lists %}
+    <li><a href="/shopping-lists/{{ lst.id }}">{{ lst.name }}</a> — {{ lst.created_at.strftime('%d %b %Y') }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">No shopping lists yet.</p>
+  {% endif %}
+</section>
+
+<script id="recipes-data" type="application/json">{{ recipes | tojson }}</script>
+<script id="categories-data" type="application/json">{{ categories | tojson }}</script>
+{% endblock %}
