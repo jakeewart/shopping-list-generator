@@ -4,16 +4,20 @@
 <div class="home-layout">
   <div class="home-left">
     <section class="card">
-      <div class="section-header">
+            <div class="section-header">
         <h2>Meals</h2>
-        <button type="button" id="add-meal-btn" class="secondary small">+</button>
+        <button type="button" id="add-meal-btn" class="button circle-btn" data-label="Add meal" aria-label="Add meal">
+          <svg class="btn-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
       </div>
-      <form id="add-meal-form" class="inline-form" style="display: none;">
+            <form id="add-meal-form" class="inline-form" style="display: none;">
         <div class="form-group">
           <input type="text" id="new-meal-name" placeholder="Meal name" required>
         </div>
         <div class="form-group">
-          <textarea id="new-meal-ingredients" rows="3" placeholder="Ingredients, one per line: name, qty, unit"></textarea>
+          <label>Ingredients</label>
+          <div id="new-meal-ingredients"></div>
+          <button type="button" class="secondary add-new-ingredient">+ Add ingredient</button>
         </div>
         <div class="actions">
           <button type="submit">Save meal</button>
@@ -51,10 +55,18 @@
               <label>Ingredients</label>
               <div class="edit-ingredients">
                 {% for ing in recipe.ingredients %}
-                <div class="ingredient-row">
-                  <input type="text" class="ing-name" value="{{ ing.name }}" placeholder="Name" required>
-                  <input type="number" step="any" class="ing-qty" value="{{ ing.quantity or '' }}" placeholder="Qty">
-                  <input type="text" class="ing-unit" value="{{ ing.unit or '' }}" placeholder="Unit">
+                                <div class="ingredient-row">
+                  <select class="ing-item" required>
+                    <option value="" disabled {% if not ing.shop_item_id %}selected{% endif %}>Item</option>
+                    {% for si in shop_items %}
+                    <option value="{{ si.id }}" data-name="{{ si.name }}" data-unit="{{ si.unit or '' }}" {% if ing.shop_item_id == si.id %}selected{% endif %}>{{ si.name }}{% if si.unit %} ({{ si.unit }}){% endif %}</option>
+                    {% endfor %}
+                  </select>
+                  <input type="number" step="any" class="ing-qty" value="{{ ing.quantity or '' }}" placeholder="Count">
+                  <select class="ing-restock">
+                    <option value="always" {% if ing.restock != 'check' %}selected{% endif %}>Always add</option>
+                    <option value="check" {% if ing.restock == 'check' %}selected{% endif %}>Check pantry</option>
+                  </select>
                   <input type="text" class="ing-notes" value="{{ ing.notes or '' }}" placeholder="Notes">
                   <button type="button" class="danger remove-ingredient">×</button>
                 </div>
@@ -89,10 +101,10 @@
       <div id="unselected-items"></div>
     </section>
 
-    <section class="card generate-card">
-      <button id="create-list-btn" class="button" aria-label="Create shopping list">
-        <svg class="svgIcon" viewBox="0 0 576 512" xmlns="http://www.w3.org/2000/svg">
-          <path d="M0 24C0 10.7 10.7 0 24 0H69.5c22 0 41.5 12.8 50.6 32h411c26.3 0 45.5 25 38.6 50.4l-41 152.3c-8.5 31.4-37 53.3-69.5 53.3H170.7l5.4 28.5c2.2 11.3 12.1 19.5 23.6 19.5H488c13.3 0 24 10.7 24 24s-10.7 24-24 24H199.7c-34.6 0-64.3-24.6-70.7-58.5L77.4 54.5c-.7-3.8-4-6.5-7.9-6.5H24C10.7 48 0 37.3 0 24zM128 464a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm336-48a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/>
+        <section class="card generate-card">
+      <button type="button" id="create-list-btn" class="button circle-btn" data-label="Create list" aria-label="Create shopping list">
+        <svg class="btn-svg" viewBox="0 0 576 512" xmlns="http://www.w3.org/2000/svg">
+          <path fill="currentColor" d="M0 24C0 10.7 10.7 0 24 0H69.5c22 0 41.5 12.8 50.6 32h411c26.3 0 45.5 25 38.6 50.4l-41 152.3c-8.5 31.4-37 53.3-69.5 53.3H170.7l5.4 28.5c2.2 11.3 12.1 19.5 23.6 19.5H488c13.3 0 24 10.7 24 24s-10.7 24-24 24H199.7c-34.6 0-64.3-24.6-70.7-58.5L77.4 54.5c-.7-3.8-4-6.5-7.9-6.5H24C10.7 48 0 37.3 0 24zM128 464a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm336-48a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/>
         </svg>
       </button>
     </section>
@@ -100,9 +112,11 @@
 
   <div class="home-right">
     <section class="card">
-      <div class="section-header">
+            <div class="section-header">
         <h2>Shopping List</h2>
-        <button type="button" id="add-item-option-btn" class="secondary small">+</button>
+        <button type="button" id="add-item-option-btn" class="button circle-btn" data-label="Add item" aria-label="Add item">
+          <svg class="btn-svg" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
       </div>
       <form id="add-item-option-form" class="inline-form" style="display: none;">
         <div class="form-group">
@@ -160,6 +174,21 @@
   <p class="empty">No shopping lists yet.</p>
   {% endif %}
 </section>
+
+<div id="pantry-modal" class="modal" style="display: none;">
+  <div class="modal-content">
+    <h3>Check pantry</h3>
+    <p class="modal-recipe-name" id="pantry-recipe-name"></p>
+    <p class="modal-hint">Uncheck ingredients you already have.</p>
+    <form id="pantry-form">
+      <div id="pantry-options"></div>
+      <div class="actions">
+        <button type="submit">Add selected</button>
+        <button type="button" id="pantry-cancel" class="secondary">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script id="recipes-data" type="application/json">{{ recipes | tojson }}</script>
 <script id="categories-data" type="application/json">{{ categories | tojson }}</script>

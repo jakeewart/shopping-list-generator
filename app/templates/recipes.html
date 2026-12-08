@@ -35,14 +35,22 @@
       <label for="notes">Notes</label>
       <textarea id="notes" name="notes" rows="3"></textarea>
     </div>
-    <div class="form-group">
+        <div class="form-group">
       <label>Ingredients</label>
       <div id="ingredients">
         <div class="ingredient-row">
-          <input type="text" name="ingredients[][name]" placeholder="Name" required>
-          <input type="number" step="any" name="ingredients[][quantity]" placeholder="Qty">
-          <input type="text" name="ingredients[][unit]" placeholder="Unit">
-          <input type="text" name="ingredients[][notes]" placeholder="Notes">
+          <select class="ing-item" required>
+            <option value="" disabled selected>Item</option>
+            {% for si in shop_items %}
+            <option value="{{ si.id }}" data-name="{{ si.name }}" data-unit="{{ si.unit or '' }}">{{ si.name }}{% if si.unit %} ({{ si.unit }}){% endif %}</option>
+            {% endfor %}
+          </select>
+          <input type="number" step="any" class="ing-qty" placeholder="Count">
+          <select class="ing-restock">
+            <option value="always" selected>Always add</option>
+            <option value="check">Check pantry</option>
+          </select>
+          <input type="text" class="ing-notes" placeholder="Notes">
           <button type="button" class="danger remove-ingredient">×</button>
         </div>
       </div>

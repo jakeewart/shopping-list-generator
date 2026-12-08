@@ -46,13 +46,15 @@ class Ingredient(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     recipe_id = Column(Integer, ForeignKey("recipes.id"), nullable=False)
+    shop_item_id = Column(Integer, ForeignKey("shop_items.id"), nullable=True)
     name = Column(String, nullable=False)
     quantity = Column(Float, nullable=True)
     unit = Column(String, nullable=True)
     notes = Column(String, nullable=True)
     optional = Column(Boolean, default=False)
-
+    restock = Column(String, default="always")
     recipe = relationship("Recipe", back_populates="ingredients")
+    shop_item = relationship("ShopItem")
 
     __table_args__ = (UniqueConstraint("recipe_id", "name", "unit", name="uix_recipe_ingredient"),)
 

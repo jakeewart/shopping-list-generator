@@ -179,7 +179,7 @@ textarea {
 
 .ingredient-row {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 2fr auto;
+  grid-template-columns: 2fr 1fr 1.5fr 2fr auto;
   gap: 0.5rem;
   align-items: end;
   margin-bottom: 0.5rem;
@@ -195,6 +195,15 @@ textarea {
 
 .list-item:last-child {
   border-bottom: 0;
+}
+
+.list-item .delete-item {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  font-size: 1.1rem;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 .list-item input[type="checkbox"] {
@@ -242,7 +251,9 @@ textarea {
   justify-content: flex-start;
 }
 
-#create-list-btn.button {
+
+
+.circle-btn {
   width: 50px;
   height: 50px;
   border-radius: 50%;
@@ -258,18 +269,22 @@ textarea {
   overflow: hidden;
   position: relative;
   padding: 0;
+  color: #fff;
 }
 
-#create-list-btn .svgIcon {
-  width: 16px;
+.circle-btn .btn-icon {
+  font-size: 1.5rem;
+  line-height: 1;
   transition-duration: .3s;
 }
 
-#create-list-btn .svgIcon path {
-  fill: white;
+.circle-btn .btn-svg {
+  width: 16px;
+  transition-duration: .3s;
+  flex-shrink: 0;
 }
 
-#create-list-btn.button:hover {
+.circle-btn:hover {
   width: 150px;
   border-radius: 50px;
   transition-duration: .3s;
@@ -277,33 +292,34 @@ textarea {
   align-items: center;
 }
 
-#create-list-btn.button:hover .svgIcon {
+.circle-btn:hover .btn-icon {
   width: 40px;
-  transition-duration: .3s;
   transform: translateY(60%);
 }
 
-#create-list-btn.button::before {
+.circle-btn:hover .btn-svg {
+  width: 40px;
+  transform: translateY(60%);
+}
+
+.circle-btn::before {
   position: absolute;
   top: -20px;
-  content: "Generate";
+  left: 50%;
+  content: attr(data-label);
   color: white;
   transition-duration: .3s;
   font-size: 2px;
-  opacity: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
 }
 
-#create-list-btn.button:hover::before {
-  font-size: 14px;
-  opacity: 1;
-  transform: translateY(30px);
+.circle-btn:hover::before {
+  top: 0;
+  font-size: 16px;
+  transform: translate(-50%, 12px);
   transition-duration: .3s;
-}
-
-#create-list-btn.button:disabled {
-  background-color: var(--muted);
-  cursor: not-allowed;
-  opacity: 0.6;
 }
 
 .counter {
@@ -543,4 +559,69 @@ button.small {
   align-items: center;
   padding: 1rem;
   margin-bottom: 0;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.modal-content {
+  background: var(--surface);
+  border-radius: 0.5rem;
+  padding: 1.5rem;
+  max-width: 420px;
+  width: 100%;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+}
+
+.modal-content h3 {
+  margin-bottom: 0.25rem;
+}
+
+.modal-recipe-name {
+  font-weight: 600;
+  color: var(--text);
+  margin: 0 0 0.25rem;
+}
+
+.modal-hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 1rem;
+}
+
+.pantry-option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.pantry-option:last-child {
+  border-bottom: 0;
+}
+
+.pantry-option input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.preview-item {
+  display: inline-block;
+}
+
+#selected-items .preview-group p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
 }

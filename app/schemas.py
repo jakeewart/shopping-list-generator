@@ -56,6 +56,16 @@ class IngredientBase(BaseModel):
     unit: Optional[str] = None
     notes: Optional[str] = None
     optional: bool = False
+    shop_item_id: Optional[int] = None
+    restock: str = "always"
+
+    @field_validator("restock")
+    @classmethod
+    def validate_restock(cls, v):
+        v = (v or "always").lower()
+        if v not in {"always", "check"}:
+            raise ValueError("restock must be 'always' or 'check'")
+        return v
 
 
 class IngredientCreate(IngredientBase):
@@ -69,7 +79,6 @@ class IngredientUpdate(IngredientBase):
 class IngredientOut(IngredientBase):
     id: int
     recipe_id: int
-
     model_config = ConfigDict(from_attributes=True)
 
 
@@ -92,8 +101,6 @@ class RecipeOut(RecipeBase):
     ingredients: List[IngredientOut]
 
     model_config = ConfigDict(from_attributes=True)
-
-
 class RecipeSummary(BaseModel):
     id: int
     name: str
@@ -145,11 +152,17 @@ class ShoppingListCreate(BaseModel):
     name: Optional[str] = None
     recipe_counts: Dict[int, int] = {}
     item_counts: Dict[int, int] = {}
+    recipe_ingredient_inclusions: Dict[int, List[int]] = {}
 
     @field_validator("recipe_counts", "item_counts")
     @classmethod
     def validate_counts(cls, v):
         return {int(k): int(val) for k, val in v.items() if int(val) > 0}
+
+    @field_validator("recipe_ingredient_inclusions")
+    @classmethod
+    def validate_inclusions(cls, v):
+        return {int(k): [int(i) for i in val] for k, val in v.items()}
 
 
 class ShoppingListUpdate(BaseModel):
@@ -178,3 +191,4 @@ class RecipeSeed(BaseModel):
 class ShopSeed(BaseModel):
     categories: List[CategoryCreate]
     items: List[ShopItemCreate]
+

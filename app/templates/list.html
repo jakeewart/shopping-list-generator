@@ -12,7 +12,7 @@
   {% if list.items %}
   <div id="items">
     {% for item in list.items %}
-    <div class="list-item">
+        <div class="list-item">
       <input type="checkbox" data-id="{{ item.id }}" {% if item.acquired %}checked{% endif %}>
       <div class="details">
         <span class="name">{{ item.name }}</span>
@@ -23,6 +23,7 @@
           {% if item.optional %}<span class="badge">optional</span>{% endif %}
         </span>
       </div>
+      <button type="button" class="danger small delete-item" data-id="{{ item.id }}" aria-label="Delete item">×</button>
     </div>
     {% endfor %}
   </div>

@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app.database import Base, engine, get_db
+from app.database import Base, engine, get_db, run_migrations
 from app import models, crud, schemas, seed
 
 
@@ -31,6 +31,7 @@ templates.env.filters["nice_num"] = nice_num
 
 @app.on_event("startup")
 def startup():
+    run_migrations()
     db = next(get_db())
     try:
         seed.load_seed_data(db)
@@ -62,12 +63,24 @@ def home(request: Request, db: Session = Depends(get_db)):
             ],
         }
         for c in crud.list_categories(db)
+        ]
+    shop_items = [
+        {
+            "id": i["id"],
+            "category_id": i["category_id"],
+            "name": i["name"],
+            "quantity": i["quantity"],
+            "unit": i["unit"],
+        }
+        for c in categories
+        for i in c["items"]
     ]
     lists = crud.list_shopping_lists(db)
     return templates.TemplateResponse("index.html", {
         "request": request,
         "recipes": recipes,
         "categories": categories,
+        "shop_items": shop_items,
         "lists": lists,
     })
 
@@ -75,7 +88,19 @@ def home(request: Request, db: Session = Depends(get_db)):
 @app.get("/recipes", response_class=HTMLResponse)
 def recipes_page(request: Request, db: Session = Depends(get_db)):
     recipes = crud.list_recipes(db)
-    return templates.TemplateResponse("recipes.html", {"request": request, "recipes": recipes})
+    categories = crud.list_categories(db)
+    shop_items = [
+        {
+            "id": i.id,
+            "category_id": i.category_id,
+            "name": i.name,
+            "quantity": i.quantity,
+            "unit": i.unit,
+        }
+        for c in categories
+        for i in c.items
+    ]
+    return templates.TemplateResponse("recipes.html", {"request": request, "recipes": recipes, "shop_items": shop_items})
 
 
 @app.get("/shopping-lists/{list_id}", response_class=HTMLResponse)

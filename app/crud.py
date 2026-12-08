@@ -104,11 +104,13 @@ def create_recipe(db: Session, recipe: schemas.RecipeCreate) -> models.Recipe:
     for ing in recipe.ingredients:
         db_ingredient = models.Ingredient(
             recipe_id=db_recipe.id,
+            shop_item_id=ing.shop_item_id,
             name=ing.name,
             quantity=ing.quantity,
             unit=ing.unit,
             notes=ing.notes,
             optional=ing.optional,
+            restock=ing.restock or "always",
         )
         db.add(db_ingredient)
 
@@ -139,11 +141,13 @@ def update_recipe(db: Session, recipe_id: int, recipe: schemas.RecipeUpdate) -> 
         for ing in recipe.ingredients:
             db_ingredient = models.Ingredient(
                 recipe_id=recipe_id,
+                shop_item_id=ing.shop_item_id,
                 name=ing.name,
                 quantity=ing.quantity,
                 unit=ing.unit,
                 notes=ing.notes,
                 optional=ing.optional,
+                restock=ing.restock or "always",
             )
             db.add(db_ingredient)
 
@@ -163,8 +167,9 @@ def delete_recipe(db: Session, recipe_id: int) -> bool:
 
 # Shopping List CRUD
 
-def _aggregate_recipe_ingredients(recipe_counts: Dict[int, int], db: Session):
+def _aggregate_recipe_ingredients(recipe_counts: Dict[int, int], db: Session, inclusions: Dict[int, List[int]] = None):
     recipe_ingredients = {}
+    inclusions = inclusions or {}
 
     for recipe_id, count in recipe_counts.items():
         if count <= 0:
@@ -172,26 +177,50 @@ def _aggregate_recipe_ingredients(recipe_counts: Dict[int, int], db: Session):
         recipe = get_recipe(db, recipe_id)
         if not recipe:
             continue
+        included_ids = set(inclusions.get(recipe_id, []))
         for ingredient in recipe.ingredients:
-            key = (ingredient.name.strip().lower(), (ingredient.unit or "").strip().lower())
-            if key not in recipe_ingredients:
-                recipe_ingredients[key] = {
+            if ingredient.restock == "check" and ingredient.id not in included_ids:
+                continue
+
+            shop_item = None
+            if ingredient.shop_item_id:
+                shop_item = get_shop_item(db, ingredient.shop_item_id)
+
+            if shop_item:
+                key = (shop_item.name.strip().lower(), (shop_item.unit or "").strip().lower(), shop_item.id)
+                values = {
+                    "name": shop_item.name,
+                    "unit": shop_item.unit,
+                    "quantity": (ingredient.quantity or 0.0) * count,
+                    "notes": set(),
+                    "optional": ingredient.optional,
+                    "ingredient_id": ingredient.id,
+                    "recipe_id": recipe_id,
+                    "shop_item_id": shop_item.id,
+                }
+            else:
+                key = (ingredient.name.strip().lower(), (ingredient.unit or "").strip().lower(), None)
+                values = {
                     "name": ingredient.name,
                     "unit": ingredient.unit,
-                    "quantity": 0.0,
+                    "quantity": (ingredient.quantity or 0.0) * count,
                     "notes": set(),
                     "optional": ingredient.optional,
                     "ingredient_id": ingredient.id,
                     "recipe_id": recipe_id,
                     "shop_item_id": None,
                 }
-            existing = recipe_ingredients[key]
-            if ingredient.quantity:
-                existing["quantity"] += ingredient.quantity * count
+
             if ingredient.notes:
-                existing["notes"].add(ingredient.notes)
-            existing["optional"] = existing["optional"] and ingredient.optional
-            existing["recipe_id"] = recipe_id
+                values["notes"].add(ingredient.notes)
+
+            if key in recipe_ingredients:
+                existing = recipe_ingredients[key]
+                existing["quantity"] += values["quantity"]
+                existing["notes"].update(values["notes"])
+                existing["optional"] = existing["optional"] and values["optional"]
+            else:
+                recipe_ingredients[key] = values
 
     return recipe_ingredients
 
@@ -205,36 +234,46 @@ def _aggregate_shop_items(item_counts: Dict[int, int], db: Session):
         item = get_shop_item(db, item_id)
         if not item:
             continue
-        key = (item.name.strip().lower(), (item.unit or "").strip().lower())
-        if key not in items:
-            items[key] = {
-                "name": item.name,
-                "unit": item.unit,
-                "quantity": 0.0,
-                "notes": set(),
-                "optional": False,
-                "ingredient_id": None,
-                "recipe_id": None,
-                "shop_item_id": item.id,
-            }
-        existing = items[key]
-        if item.quantity:
-            existing["quantity"] += item.quantity * count
+        key = (item.name.strip().lower(), (item.unit or "").strip().lower(), item.id)
+        items[key] = {
+            "name": item.name,
+            "unit": item.unit,
+            "quantity": (item.quantity if item.quantity is not None else 1.0) * count,
+            "notes": set(),
+            "optional": False,
+            "ingredient_id": None,
+            "recipe_id": None,
+            "shop_item_id": item.id,
+        }
 
     return items
 
 
-def _build_items(recipe_counts: Dict[int, int], item_counts: Dict[int, int], db: Session):
+def _build_items(recipe_counts: Dict[int, int], item_counts: Dict[int, int], db: Session, inclusions: Dict[int, List[int]] = None):
     combined = {}
-    combined.update(_aggregate_recipe_ingredients(recipe_counts, db))
-    combined.update(_aggregate_shop_items(item_counts, db))
+
+    def merge(key, values):
+        if key in combined:
+            existing = combined[key]
+            existing["quantity"] += values["quantity"]
+            existing["notes"].update(values["notes"])
+            existing["optional"] = existing["optional"] and values["optional"]
+        else:
+            combined[key] = values
+
+    for key, values in _aggregate_recipe_ingredients(recipe_counts, db, inclusions).items():
+        merge(key, values)
+
+    for key, values in _aggregate_shop_items(item_counts, db).items():
+        merge(key, values)
+
     return combined
 
 
 def preview_shopping_list(db: Session, data: schemas.ShoppingListCreate) -> models.ShoppingList:
     name = data.name or "Shopping List"
     db_list = models.ShoppingList(name=name)
-    aggregated = _build_items(data.recipe_counts, data.item_counts, db)
+    aggregated = _build_items(data.recipe_counts, data.item_counts, db, data.recipe_ingredient_inclusions)
 
     for values in aggregated.values():
         db_item = models.ShoppingListItem(
@@ -259,7 +298,7 @@ def create_shopping_list(db: Session, data: schemas.ShoppingListCreate) -> model
     db.add(db_list)
     db.flush()
 
-    aggregated = _build_items(data.recipe_counts, data.item_counts, db)
+    aggregated = _build_items(data.recipe_counts, data.item_counts, db, data.recipe_ingredient_inclusions)
 
     for values in aggregated.values():
         db_item = models.ShoppingListItem(
